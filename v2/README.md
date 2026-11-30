@@ -14,10 +14,11 @@ python -m venv .venv
 
 ```bash
 python -m pip install -r requirements.txt
-python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-Создайте `.env` по примеру из `.env.example`. Подставьте результат команды в `SECRET_KEY`. База SQLite создаётся автоматически при первом запуске. Для PostgreSQL предварительно создайте пустую базу и укажите адрес, например `DATABASE_URL=postgresql+psycopg://postgres:пароль@localhost:5432/telecom`.
+Для запуска с SQLite достаточно установить зависимости. База `telecom.db` и локальный ключ JWT `.secret_key` создаются автоматически. Запускайте команды из папки `v4`.
+
+Для PostgreSQL создайте пустую базу, скопируйте `.env.example` в `.env` и укажите `DATABASE_URL=postgresql+psycopg://postgres:пароль@localhost:5432/telecom`. Сгенерируйте значение для `SECRET_KEY` командой `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
 
 ```bash
 python -m app.core.create_user admin admin_anna "Анна Смирнова"

@@ -1,10 +1,14 @@
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from secrets import token_urlsafe
+from tempfile import NamedTemporaryFile
 
 from fastapi import HTTPException
 from jose import JWTError, jwt
 from passlib.context import CryptContext
+from sqlalchemy.engine import make_url
 
-from app.core.config import ACCESS_TOKEN_EXPIRE_MINUTES, SECRET_KEY
+from app.core.config import ACCESS_TOKEN_EXPIRE_MINUTES, DATABASE_URL, PROJECT_DIR, SECRET_KEY
 
 password_context = CryptContext(schemes=["argon2"], deprecated="auto")
 ALGORITHM = "HS256"
@@ -18,10 +22,36 @@ def verify_password(password: str, password_hash: str) -> bool:
     return password_context.verify(password, password_hash)
 
 
+def local_secret() -> str:
+    key_file = PROJECT_DIR / ".secret_key"
+    try:
+        return key_file.read_text(encoding="ascii")
+    except FileNotFoundError:
+        pass
+
+    with NamedTemporaryFile(
+        mode="w", encoding="ascii", dir=PROJECT_DIR, prefix=".secret_key-", delete=False
+    ) as temporary:
+        temporary.write(token_urlsafe(32))
+        temporary_path = Path(temporary.name)
+
+    try:
+        key_file.hardlink_to(temporary_path)
+    except FileExistsError:
+        pass
+    finally:
+        temporary_path.unlink()
+
+    return key_file.read_text(encoding="ascii")
+
+
 def require_secret() -> str:
-    if len(SECRET_KEY.encode()) < 32:
+    secret = SECRET_KEY
+    if not secret and make_url(DATABASE_URL).get_backend_name() == "sqlite":
+        secret = local_secret()
+    if len(secret.encode()) < 32:
         raise RuntimeError("Укажите SECRET_KEY длиной от 32 байт в файле .env")
-    return SECRET_KEY
+    return secret
 
 
 def unauthorized(detail="Учетные данные не были предоставлены"):

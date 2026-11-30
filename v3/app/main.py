@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from app.api.v1 import auth, clients, tarifs
 from app.core.security import require_secret
@@ -27,6 +27,12 @@ app = FastAPI(
     swagger_ui_oauth2_redirect_url=f"{PREFIX}/docs/oauth2-redirect",
     lifespan=lifespan,
 )
+
+
+@app.get("/", include_in_schema=False)
+@app.get("/docs", include_in_schema=False)
+def swagger_redirect():
+    return RedirectResponse(app.docs_url)
 
 
 @app.exception_handler(RequestValidationError)
