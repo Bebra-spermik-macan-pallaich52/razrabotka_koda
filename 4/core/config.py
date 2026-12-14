@@ -1,0 +1,5 @@
+HTTP_SCHEMA='https'
+HOST='partner.agentapp.ru'
+VERSION='v1'
+TIMEOUT=10
+BASE_URL=f"{HTTP_SCHEMA}://{HOST}/{VERSION}"
